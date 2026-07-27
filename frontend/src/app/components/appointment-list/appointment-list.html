@@ -1,0 +1,228 @@
+<!-- Page Header -->
+<div class="page-header">
+  <div class="page-header-text">
+    <h1 class="page-title">
+      <i data-lucide="calendar-check" class="page-title-icon"></i>
+      Appointments
+    </h1>
+    <p class="page-subtitle">Manage and schedule patient appointments</p>
+  </div>
+  <div class="page-stats" *ngIf="appointments().length > 0">
+    <div class="stat-chip">
+      <i data-lucide="list" class="stat-icon"></i>
+      <span>{{ appointments().length }} total</span>
+    </div>
+  </div>
+</div>
+
+<!-- Error Banner -->
+<div class="error-banner" *ngIf="errorMessage()">
+  <i data-lucide="alert-circle" class="error-icon"></i>
+  <span>{{ errorMessage() }}</span>
+</div>
+
+<!-- Two-Column Layout -->
+<div class="dashboard-grid">
+
+  <!-- ===== LEFT: Form Card ===== -->
+  <div class="card form-card">
+    <div class="card-header">
+      <div class="card-header-left">
+        <i [attr.data-lucide]="isEditing ? 'pencil' : 'plus-circle'" class="card-header-icon"></i>
+        <h2 class="card-title">{{ isEditing ? 'Edit Appointment' : 'New Appointment' }}</h2>
+      </div>
+      <button
+        class="btn btn-ghost btn-sm"
+        (click)="resetForm()"
+        *ngIf="isEditing"
+        type="button">
+        <i data-lucide="x" class="btn-icon"></i>
+        Cancel
+      </button>
+    </div>
+
+    <form (ngSubmit)="saveAppointment()" class="appointment-form" #apptForm="ngForm">
+
+      <!-- Patient Name -->
+      <div class="form-group">
+        <label class="form-label" for="patientName">
+          <i data-lucide="user" class="form-label-icon"></i>
+          Patient Name
+        </label>
+        <input
+          class="form-input"
+          id="patientName"
+          type="text"
+          [(ngModel)]="currentAppointment.patient.name"
+          name="patientName"
+          required
+          placeholder="e.g. Jane Smith"
+          #nameField="ngModel">
+        <span class="form-hint form-hint--error" *ngIf="nameField.invalid && nameField.touched">
+          Patient name is required
+        </span>
+      </div>
+
+      <!-- Contact Number -->
+      <div class="form-group">
+        <label class="form-label" for="contactNumber">
+          <i data-lucide="phone" class="form-label-icon"></i>
+          Contact Number
+        </label>
+        <input
+          class="form-input"
+          id="contactNumber"
+          type="text"
+          [(ngModel)]="currentAppointment.patient.contactNumber"
+          name="contactNumber"
+          placeholder="e.g. +1 (555) 123-4567">
+      </div>
+
+      <!-- Doctor Name -->
+      <div class="form-group">
+        <label class="form-label" for="doctorName">
+          <i data-lucide="stethoscope" class="form-label-icon"></i>
+          Doctor Name
+        </label>
+        <input
+          class="form-input"
+          id="doctorName"
+          type="text"
+          [(ngModel)]="currentAppointment.doctor.name"
+          name="doctorName"
+          required
+          placeholder="e.g. Dr. Patel"
+          #doctorField="ngModel">
+        <span class="form-hint form-hint--error" *ngIf="doctorField.invalid && doctorField.touched">
+          Doctor name is required
+        </span>
+      </div>
+
+      <!-- Specialization -->
+      <div class="form-group">
+        <label class="form-label" for="specialization">
+          <i data-lucide="briefcase-medical" class="form-label-icon"></i>
+          Specialization
+        </label>
+        <input
+          class="form-input"
+          id="specialization"
+          type="text"
+          [(ngModel)]="currentAppointment.doctor.specialization"
+          name="specialization"
+          placeholder="e.g. Cardiology">
+      </div>
+
+      <!-- Date & Time -->
+      <div class="form-group">
+        <label class="form-label" for="appointmentTime">
+          <i data-lucide="clock" class="form-label-icon"></i>
+          Date &amp; Time
+        </label>
+        <input
+          class="form-input"
+          id="appointmentTime"
+          type="datetime-local"
+          [(ngModel)]="currentAppointment.appointmentTime"
+          name="appointmentTime"
+          required
+          #timeField="ngModel">
+        <span class="form-hint form-hint--error" *ngIf="timeField.invalid && timeField.touched">
+          Appointment time is required
+        </span>
+      </div>
+
+      <!-- Submit -->
+      <div class="form-actions">
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="(nameField.invalid || doctorField.invalid || timeField.invalid) && (nameField.touched || doctorField.touched || timeField.touched)">
+          <i [attr.data-lucide]="isEditing ? 'save' : 'calendar-plus'" class="btn-icon"></i>
+          {{ isEditing ? 'Update Appointment' : 'Schedule Appointment' }}
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===== RIGHT: Table Card ===== -->
+  <div class="card table-card">
+    <div class="card-header">
+      <div class="card-header-left">
+        <i data-lucide="table-2" class="card-header-icon"></i>
+        <h2 class="card-title">Scheduled Appointments</h2>
+      </div>
+    </div>
+
+    <!-- Populated Table -->
+    <div class="table-wrapper" *ngIf="appointments().length > 0">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="col-id">ID</th>
+            <th class="col-patient">Patient</th>
+            <th class="col-doctor">Doctor</th>
+            <th class="col-time">Date &amp; Time</th>
+            <th class="col-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let appt of appointments(); trackBy: trackById" class="table-row">
+            <td class="col-id">
+              <span class="id-badge">#{{ appt.id }}</span>
+            </td>
+            <td class="col-patient">
+              <div class="cell-with-icon">
+                <div class="avatar avatar--patient">
+                  <i data-lucide="user" class="avatar-icon"></i>
+                </div>
+                <div class="cell-text">
+                  <span class="cell-primary">{{ appt.patient?.name }}</span>
+                  <span class="cell-secondary" *ngIf="appt.patient?.contactNumber">{{ appt.patient?.contactNumber }}</span>
+                </div>
+              </div>
+            </td>
+            <td class="col-doctor">
+              <div class="cell-with-icon">
+                <div class="avatar avatar--doctor">
+                  <i data-lucide="stethoscope" class="avatar-icon"></i>
+                </div>
+                <div class="cell-text">
+                  <span class="cell-primary">{{ appt.doctor?.name }}</span>
+                  <span class="cell-secondary" *ngIf="appt.doctor?.specialization">{{ appt.doctor?.specialization }}</span>
+                </div>
+              </div>
+            </td>
+            <td class="col-time">
+              <div class="cell-with-icon">
+                <i data-lucide="calendar" class="cell-inline-icon"></i>
+                <span>{{ appt.appointmentTime | date:'medium' }}</span>
+              </div>
+            </td>
+            <td class="col-actions">
+              <div class="action-group">
+                <button class="btn btn-icon-only btn-outline-warning" (click)="editAppointment(appt)" title="Edit appointment">
+                  <i data-lucide="pencil" class="action-icon"></i>
+                </button>
+                <button class="btn btn-icon-only btn-outline-danger" (click)="deleteAppointment(appt.id)" title="Delete appointment">
+                  <i data-lucide="trash-2" class="action-icon"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Empty State -->
+    <div class="empty-state" *ngIf="appointments().length === 0 && !errorMessage()">
+      <div class="empty-state-icon">
+        <i data-lucide="calendar-off"></i>
+      </div>
+      <h3 class="empty-state-title">No appointments scheduled</h3>
+      <p class="empty-state-text">
+        Create your first appointment using the form on the left.
+      </p>
+    </div>
+  </div>
+</div>
